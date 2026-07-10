@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Command Center Build Kit: Build It Yourself</title>
+<meta name="description" content="Everything you need to build your own AI Command Center from scratch: requirements, layout, the annotated dashboard, the pipeline, the data map, brand colors, and the do-it-yourself prompt.">
+<style>
+  :root{
+    --bg:#09090f; --panel:#13141f; --panel2:#1b1c2c; --panel3:#222338; --border:#36375a; --text:#f2f2fc; --muted:#abacc8; --light:#6e6f92;
+    --gold:#c9a96e; --gold2:#a88244; --gold-bg:rgba(201,169,110,0.1); --gold-border:rgba(201,169,110,0.2); --gold-ink:#0d0e14;
+    --green:#22c55e; --green-bg:rgba(34,197,94,0.1);
+    --blue:#60a5fa; --blue-bg:rgba(96,165,250,0.1);
+    --amber:#fbbf24; --amber-bg:rgba(251,191,36,0.1);
+    --red:#f87171; --red-bg:rgba(248,113,113,0.1);
+    --purple:#a78bfa; --purple-bg:rgba(167,139,250,0.12);
+    --orange:#fb923c; --orange-bg:rgba(251,146,60,0.12);
+    --slate:#94a3b8; --slate-bg:rgba(148,163,184,0.12);
+    --serif:Georgia,'Times New Roman',serif;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+    --maxw:1100px;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{ background:var(--bg); color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased; padding:16px; }
+  .wrap{ max-width:var(--maxw); margin:0 auto; }
+  main{ display:flex; flex-direction:column; gap:14px; margin-top:14px; }
+  a{ color:var(--gold); }
+
+  /* ── shared panel shells ── */
+  .panel-shell{ background:var(--panel); border:1px solid var(--border); border-radius:10px; box-shadow:0 1px 4px rgba(0,0,0,.4); overflow:hidden; }
+  .panel-shell.lg{ box-shadow:0 4px 16px rgba(0,0,0,.5); }
+
+  /* ── topbar ── */
+  .topbar{ display:flex; align-items:center; justify-content:space-between; padding:12px 20px; }
+  .topbar .brand{ font-family:var(--serif); font-weight:600; font-size:16px; letter-spacing:.01em; }
+  .topbar .brand span{ color:var(--gold); }
+  .topbar .slot{ font-weight:700; font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:var(--gold); background:var(--gold-bg); border:1px solid var(--gold-border); padding:5px 11px; border-radius:99px; }
+
+  /* ── masthead ── */
+  header.masthead{ border-top:2px solid var(--gold); padding:44px 32px 40px; position:relative; overflow:hidden; background:radial-gradient(460px 340px at 97% -28%, rgba(201,169,110,.11), transparent 62%); }
+  .mh{ max-width:760px; position:relative; z-index:1; }
+  .kicker{ display:inline-flex; align-items:center; gap:6px; background:var(--gold-bg); border:1px solid var(--gold-border); color:var(--gold); font-weight:700; font-size:10px; letter-spacing:.14em; text-transform:uppercase; padding:6px 13px; border-radius:99px; margin-bottom:20px; }
+  h1{ font-family:var(--serif); font-weight:600; font-size:clamp(30px,4.6vw,46px); line-height:1.12; color:var(--text); }
+  h1 .hl{ color:var(--gold); }
+  .deck{ font-size:16px; color:var(--muted); max-width:660px; margin-top:16px; line-height:1.6; }
+  .toc{ display:flex; flex-wrap:wrap; gap:8px; margin-top:26px; }
+  .toc a{ font-weight:600; font-size:12px; letter-spacing:.02em; text-decoration:none; color:var(--gold); background:var(--panel2); border:1px solid var(--border); padding:8px 13px; border-radius:99px; transition:all .15s ease; }
+  .toc a:hover{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+
+  /* ── section panel anatomy: gold band + body ── */
+  section{ scroll-margin-top:14px; }
+  .band{ background:var(--gold); color:var(--gold-ink); padding:14px 22px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .band .band-l{ display:flex; align-items:baseline; gap:10px; }
+  .band .num{ font-family:var(--serif); font-weight:700; font-size:12px; color:rgba(13,14,20,.5); letter-spacing:.06em; }
+  .band h2{ font-family:var(--serif); font-weight:600; font-size:16px; color:var(--gold-ink); }
+  .band .band-r{ display:flex; gap:8px; align-items:center; }
+  .badge{ font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:4px 10px; border-radius:99px; background:rgba(96,165,250,.18); color:#0d2a4a; white-space:nowrap; }
+  .badge.live{ background:rgba(6,36,15,.85); color:#22c55e; display:flex; align-items:center; gap:5px; }
+  .badge.live .dot{ width:6px; height:6px; border-radius:50%; background:#22c55e; animation:pulse 2s infinite; }
+  @keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.3; } }
+  .panel-body{ padding:24px; }
+  .sub{ font-size:13px; color:var(--muted); margin:0 0 18px; line-height:1.55; }
+  p{ margin:0 0 16px; } p .b{ font-weight:600; color:var(--text); }
+  .lead{ font-size:16px; color:var(--text); }
+
+  /* ── requirement cards ── */
+  .reqs{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:2px 0 8px; }
+  .req{ background:var(--panel3); border:1px solid var(--border); border-radius:8px; padding:16px 18px; }
+  .req.opt{ border-color:var(--slate); background:transparent; }
+  .req .tag{ font-weight:700; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--gold); background:var(--gold-bg); border:1px solid var(--gold-border); display:inline-block; padding:4px 9px; border-radius:99px; margin-bottom:10px; }
+  .req.opt .tag{ color:var(--slate); background:var(--slate-bg); border-color:transparent; }
+  .req h4{ font-size:15.5px; font-weight:700; margin-bottom:5px; color:var(--text); }
+  .req p{ font-size:13px; color:var(--muted); line-height:1.55; margin:0; }
+  .req .role{ font-size:11px; color:var(--light); margin-top:9px; text-transform:uppercase; letter-spacing:.07em; font-weight:600; }
+  .note{ margin-top:14px; font-size:13px; color:var(--muted); }
+
+  /* ── schematic (section 2) ── */
+  .schema{ background:var(--bg); border:1px dashed var(--border); border-radius:10px; padding:16px; overflow-x:auto; }
+  .schema-inner{ min-width:560px; }
+  .szone{ border:1px solid var(--border); background:var(--panel3); border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+  .szone:last-child{ margin-bottom:0; }
+  .szone .zn{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--gold); }
+  .szone .zt{ font-family:var(--serif); font-size:15px; font-weight:600; color:var(--text); margin-top:2px; }
+  .szone .zd{ font-size:12px; color:var(--muted); margin-top:4px; }
+  .scols{ display:grid; gap:6px; margin-top:9px; }
+  .scols.c4{ grid-template-columns:1.6fr 1fr 1fr 1fr; }
+  .scols.c5{ grid-template-columns:repeat(5,1fr); }
+  .scols.c21{ grid-template-columns:2fr 1fr; }
+  .scols.c2{ grid-template-columns:1fr 1fr; }
+  .scols .mini{ border:1px solid var(--border); background:var(--panel2); padding:8px 4px; text-align:center; font-size:10.5px; font-weight:700; color:var(--muted); border-radius:6px; text-transform:uppercase; letter-spacing:.03em; }
+  .scols .mini.g{ color:var(--gold); background:var(--gold-bg); border-color:var(--gold-border); }
+
+  /* ── annotated mock (section 3) ── */
+  .mockwrap{ background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:16px; overflow-x:auto; }
+  .mock{ min-width:880px; position:relative; }
+  .mock-header{ display:flex; align-items:center; justify-content:space-between; background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin-bottom:14px; position:relative; flex-wrap:wrap; gap:12px; }
+  .mock-brand{ display:flex; align-items:center; gap:12px; }
+  .mock-mark{ width:38px; height:38px; border-radius:50%; background:radial-gradient(circle at 35% 35%, var(--gold), var(--gold2)); box-shadow:0 0 14px rgba(201,169,110,.5); flex-shrink:0; }
+  .mock-header h3{ font-family:var(--serif); font-size:21px; font-weight:600; color:var(--text); }
+  .mock-header .msub{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:2px; }
+  .mock-right{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .mock-stat{ text-align:right; }
+  .mock-stat .v{ font-family:var(--serif); font-size:27px; font-weight:700; color:var(--gold); line-height:1; }
+  .mock-stat .l{ font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:2px; }
+  .mock-chip{ font-size:11px; font-weight:700; color:var(--muted); background:var(--panel3); border:1px solid var(--border); border-radius:99px; padding:6px 12px; white-space:nowrap; }
+  .mock-live{ display:flex; align-items:center; gap:6px; background:rgba(34,197,94,.14); border:1px solid rgba(34,197,94,.4); color:#22c55e; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; border-radius:99px; padding:6px 11px; }
+  .mock-live .dot{ width:6px; height:6px; border-radius:50%; background:#22c55e; animation:pulse 2s infinite; }
+
+  .mock-metrics{ display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:14px; margin-bottom:14px; position:relative; }
+  .mhero{ background:var(--gold-bg); border:1px solid var(--gold-border); border-left:3px solid var(--gold); border-radius:10px; padding:16px 18px; }
+  .mhero .v{ font-family:var(--serif); font-size:52px; font-weight:600; color:var(--gold); line-height:1; }
+  .mhero .l{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:6px; }
+  .mhero .bar{ height:6px; background:var(--panel3); border-radius:3px; margin-top:10px; overflow:hidden; }
+  .mhero .bar i{ display:block; height:100%; background:var(--gold); }
+  .goal-chip{ display:inline-block; margin-top:8px; background:var(--gold); color:var(--gold-ink); font-size:17px; font-weight:800; padding:1px 10px; border-radius:6px; }
+  .mmet{ background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px 18px; }
+  .mmet .v{ font-family:var(--serif); font-size:38px; font-weight:600; color:var(--text); line-height:1; }
+  .mmet .d{ font-size:12px; color:var(--muted); margin-top:4px; }
+  .mmet .bar{ height:6px; background:var(--panel3); border-radius:3px; margin-top:9px; overflow:hidden; }
+  .mmet .bar i{ display:block; height:100%; background:var(--blue); }
+  .mmet .l{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:9px; }
+
+  .mock-row3{ display:grid; grid-template-columns:2fr 1fr; gap:14px; margin-bottom:14px; position:relative; }
+  .mpanel{ background:var(--panel); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .mpanel .msm{ background:var(--gold); color:var(--gold-ink); padding:10px 16px; font-family:var(--serif); font-weight:600; font-size:13.5px; display:flex; justify-content:space-between; align-items:center; }
+  .mpanel .msm .add{ background:rgba(13,14,20,.15); border-radius:50%; width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:14px; flex-shrink:0; }
+  .mpanel .mbody{ padding:12px 14px; }
+  .lcard{ background:var(--panel3); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .lcard:last-child{ margin-bottom:0; }
+  .lcard .top{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .lcard .name{ font-size:14px; font-weight:600; color:var(--text); }
+  .lcard .src{ font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); background:var(--panel2); border-radius:99px; padding:3px 8px; margin-top:5px; display:inline-block; }
+  .lcard .row{ display:flex; justify-content:space-between; font-size:12px; margin-top:6px; }
+  .lcard .row .l{ color:var(--muted); text-transform:uppercase; font-size:10.5px; letter-spacing:.05em; }
+  .lcard .row .v{ color:var(--text); font-weight:600; }
+  .txrow{ display:flex; justify-content:space-between; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--border); font-size:12px; }
+  .txrow:last-child{ border-bottom:none; }
+  .txrow .addr{ color:var(--text); font-weight:600; }
+  .txrow .amt{ color:var(--gold); font-family:var(--serif); font-weight:600; }
+
+  .chip{ font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:4px 9px; border-radius:99px; white-space:nowrap; }
+  .c-blue{ background:var(--blue-bg); color:var(--blue); }
+  .c-green{ background:var(--green-bg); color:var(--green); }
+  .c-amber{ background:var(--amber-bg); color:var(--amber); }
+  .c-red{ background:var(--red-bg); color:var(--red); }
+  .c-purple{ background:var(--purple-bg); color:var(--purple); }
+  .c-orange{ background:var(--orange-bg); color:var(--orange); }
+  .c-slate{ background:var(--slate-bg); color:var(--slate); }
+
+  .mock-pipe{ margin-bottom:14px; position:relative; }
+  .pipe-flow{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .pipe-step{ font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:6px 12px; border-radius:99px; }
+  .pipe-arrow{ color:var(--light); font-size:15px; }
+  .kanban{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .kcol{ background:var(--panel); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .kcol .khead{ display:flex; justify-content:space-between; align-items:center; padding:9px 12px; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
+  .kcol .kcount{ width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; flex-shrink:0; }
+  .kcol .kbody{ padding:8px; }
+  .kcard{ background:var(--panel3); border-radius:6px; padding:8px 10px 8px 12px; margin-bottom:6px; position:relative; border-left:2px solid var(--border); }
+  .kcard:last-child{ margin-bottom:0; }
+  .kcard .kname{ font-size:12.5px; font-weight:600; color:var(--text); display:flex; align-items:center; gap:7px; }
+  .ktick{ width:14px; height:14px; border-radius:50%; border:1.5px solid var(--light); flex-shrink:0; position:relative; }
+  .ktick.done{ background:var(--green); border-color:var(--green); }
+  .ktick.done::after{ content:"\2713"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:9px; color:#06240f; font-weight:900; }
+  .ktags{ display:flex; gap:4px; margin-top:6px; flex-wrap:wrap; }
+  .nurture-bar{ margin-top:10px; border:1px dashed var(--slate); background:var(--slate-bg); border-radius:8px; padding:9px 14px; font-size:12.5px; color:var(--muted); }
+  .nurture-bar b{ color:var(--slate); text-transform:uppercase; font-size:10.5px; letter-spacing:.06em; }
+
+  .mock-row5{ display:grid; grid-template-columns:1fr 1fr; gap:14px; position:relative; }
+  .sched-row{ display:flex; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); font-size:12.5px; color:var(--text); }
+  .sched-row:last-child{ border-bottom:none; }
+  .sched-time{ color:var(--gold); font-family:var(--serif); font-weight:600; font-size:12.5px; min-width:66px; flex-shrink:0; }
+  .nm-item{ display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); font-size:12.5px; color:var(--text); }
+  .nm-item:last-child{ border-bottom:none; }
+  .nm-item.done{ color:var(--muted); text-decoration:line-through; }
+
+  .callout{ position:absolute; width:26px; height:26px; border-radius:50%; background:var(--gold); color:var(--gold-ink); font-family:var(--serif); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.6); z-index:5; border:2px solid var(--bg); }
+  .callout.add{ background:var(--blue); }
+
+  .legend{ margin-top:20px; display:grid; grid-template-columns:1fr 1fr; gap:12px 24px; }
+  .leg{ display:flex; gap:12px; align-items:flex-start; }
+  .leg .n{ flex-shrink:0; width:26px; height:26px; border-radius:50%; background:var(--gold); color:var(--gold-ink); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; font-family:var(--serif); }
+  .leg .t{ font-size:13px; color:var(--muted); line-height:1.5; }
+  .leg .t b{ color:var(--text); font-weight:600; }
+
+  /* ── pipeline explainer (section 4) ── */
+  .pipe{ display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; margin:2px 0 14px; }
+  .pstep{ flex:1; min-width:150px; background:var(--panel3); border:1px solid var(--border); border-top:2px solid var(--pstepcolor,var(--gold)); border-radius:8px; padding:14px 16px; }
+  .pstep .pn{ font-weight:700; font-size:10px; letter-spacing:.08em; text-transform:uppercase; opacity:.85; color:var(--pstepcolor,var(--gold)); }
+  .pstep .pt{ font-family:var(--serif); font-size:17px; font-weight:600; margin:4px 0 5px; color:var(--text); }
+  .pstep .pd{ font-size:12.5px; line-height:1.5; color:var(--muted); }
+  .pnurture{ border:1px dashed var(--slate); color:var(--muted); background:var(--slate-bg); font-size:13px; border-radius:8px; padding:12px 16px; margin-bottom:10px; }
+  .pnurture b{ color:var(--slate); }
+
+  /* ── data map (section 5) ── */
+  .map{ border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .maprow{ display:grid; grid-template-columns:1.1fr auto 1fr; align-items:center; gap:12px; padding:13px 16px; border-bottom:1px solid var(--border); background:var(--panel); }
+  .maprow:last-child{ border-bottom:none; }
+  .maprow .box{ font-weight:700; font-size:13.5px; color:var(--text); }
+  .maprow .src{ font-size:12.5px; color:var(--muted); }
+  .maprow .dir{ font-weight:700; color:var(--gold); font-size:14px; white-space:nowrap; }
+  .maphdr{ background:var(--panel2); }
+  .maphdr .box,.maphdr .src{ color:var(--muted); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; }
+  .maphdr .dir{ color:var(--gold); }
+  .sot{ background:var(--gold-bg); border:1px solid var(--gold-border); border-left:3px solid var(--gold); border-radius:8px; padding:16px 18px; margin:16px 0 2px; font-size:13.5px; line-height:1.55; color:var(--text); }
+  .sot b{ font-family:var(--serif); font-weight:700; font-size:15px; color:var(--gold); }
+
+  /* ── swatches (section 6) ── */
+  .swlabel{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:9px; }
+  .sw{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin:2px 0 16px; }
+  .chipsw{ border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .chipsw .fill{ height:52px; }
+  .chipsw .meta{ padding:8px 10px; font-family:monospace; font-size:11px; background:var(--panel3); color:var(--muted); }
+  .chipsw .meta b{ font-family:var(--sans); font-size:11.5px; display:block; color:var(--text); font-weight:600; }
+  .brandnote{ font-size:13px; color:var(--muted); background:var(--panel3); border:1px solid var(--border); border-radius:8px; padding:14px 16px; margin:2px 0 16px; line-height:1.6; }
+  .brandnote b{ color:var(--gold); }
+
+  /* ── code / prompt panels ── */
+  .codewrap{ border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#0c0c14; }
+  .codebar{ display:flex; align-items:center; justify-content:space-between; background:var(--panel2); padding:10px 16px; }
+  .codebar .fname{ font-family:monospace; font-size:11px; letter-spacing:.05em; color:var(--muted); text-transform:uppercase; }
+  .dl{ font-weight:700; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--gold-ink); background:var(--gold); border:none; padding:8px 15px; border-radius:6px; cursor:pointer; transition:background .15s ease; }
+  .dl:hover{ background:#ddc596; }
+  .dl.done{ background:var(--green); color:#06240f; }
+  pre{ margin:0; padding:18px; overflow-x:auto; max-height:360px; }
+  pre code{ font-family:monospace; font-size:12.5px; line-height:1.6; color:#cfd0e6; white-space:pre-wrap; word-wrap:break-word; }
+
+  ol.q{ counter-reset:q; list-style:none; margin:2px 0 8px; }
+  ol.q li{ counter-increment:q; position:relative; padding:9px 0 9px 40px; border-bottom:1px solid var(--border); font-size:13.5px; color:var(--text); }
+  ol.q li:last-child{ border-bottom:none; }
+  ol.q li::before{ content:counter(q); position:absolute; left:0; top:8px; width:26px; height:26px; background:var(--panel3); border:1px solid var(--border); color:var(--gold); font-weight:700; font-size:12px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+
+  .check{ list-style:none; margin:2px 0 6px; }
+  .check li{ padding:9px 0 9px 32px; position:relative; font-size:13.5px; color:var(--text); border-bottom:1px solid var(--border); }
+  .check li:last-child{ border-bottom:none; }
+  .check li::before{ content:"\2713"; position:absolute; left:0; top:9px; width:20px; height:20px; background:var(--gold); color:var(--gold-ink); font-weight:900; font-size:11px; border-radius:5px; display:flex; align-items:center; justify-content:center; }
+
+  .gloss{ display:grid; grid-template-columns:1fr 1fr; gap:6px 22px; font-size:13px; color:var(--muted); }
+  .gloss div{ padding:8px 0; border-bottom:1px solid var(--border); }
+  .gloss b{ color:var(--gold); font-family:var(--serif); }
+  .safety{ border:1px dashed var(--red); background:var(--red-bg); border-radius:8px; padding:16px 18px; margin:14px 0 2px; font-size:13.5px; line-height:1.55; color:var(--text); }
+  .safety b{ color:var(--red); text-transform:uppercase; font-size:11px; letter-spacing:.1em; display:block; margin-bottom:7px; }
+
+  footer{ text-align:center; padding:22px 20px; font-size:12px; line-height:1.6; color:var(--light); }
+  footer b{ color:var(--text); } footer a{ color:var(--gold); text-decoration:none; }
+
+  @media(max-width:640px){
+    .reqs,.legend,.gloss,.scols.c4,.scols.c5,.scols.c21,.mock-metrics,.mock-row3,.kanban,.mock-row5{ grid-template-columns:1fr 1fr; }
+    .maprow{ grid-template-columns:1fr; gap:4px; }
+    .maprow .dir{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="panel-shell topbar">
+    <div class="brand">COMMAND <span>CENTER</span> KIT</div>
+    <div class="slot">Build It Yourself</div>
+  </div>
+
+  <header class="masthead panel-shell lg" style="margin-top:14px;">
+    <div class="mh">
+      <div class="kicker">The Build-It-Yourself Package</div>
+      <h1>Build Your Own <span class="hl">Command Center</span></h1>
+      <p class="deck">One screen to run a real estate business end to end: your numbers, your people to touch, your pipeline, your tasks, all live, not a static picture. This is everything you need to build it from scratch: what to install, how it is laid out, what every box does, how your data connects, and a prompt that builds it for you.</p>
+      <nav class="toc">
+        <a href="#req">1 · Requirements</a>
+        <a href="#layout">2 · Layout</a>
+        <a href="#annot">3 · Every Box</a>
+        <a href="#pipe">4 · Pipeline</a>
+        <a href="#data">5 · Data Map</a>
+        <a href="#brand">6 · Brand Colors</a>
+        <a href="#prompt">7 · The Prompt</a>
+        <a href="#done">8 · Done + Glossary</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- 1. REQUIREMENTS -->
+    <section id="req">
+      <div class="panel-shell">
+        <div class="band"><div class="band-l"><span class="num">01</span><h2>System Requirements</h2></div></div>
+        <div class="panel-body">
+          <div class="sub">What you need before you build. Three required pieces. One optional piece that makes it live.</div>
+          <p class="lead">You are not buying software. You are assembling three things you can get today, then pointing an AI at them.</p>
+          <div class="reqs">
+            <div class="req">
+              <span class="tag">Required</span>
+              <h4>1. A Claude subscription</h4>
+              <p>A paid Claude plan (Pro or Max). This is the intelligence that builds and runs everything. Max is worth it if you will run this daily.</p>
+              <div class="role">The brain</div>
+            </div>
+            <div class="req">
+              <span class="tag">Required</span>
+              <h4>2. The Claude desktop app</h4>
+              <p>Installed on your Mac or PC. It is where you talk to your Command Center, paste the prompt, and open the dashboard.</p>
+              <div class="role">The front door</div>
+            </div>
+            <div class="req">
+              <span class="tag">Required</span>
+              <h4>3. Cowork</h4>
+              <p>Claude's agentic workspace. This is what lets Claude actually do the work on a schedule and keep files, not just chat. Your Command Center lives and refreshes here. It can run as a live artifact here too, so it's always up to date without you touching it.</p>
+              <div class="role">The workspace</div>
+            </div>
+            <div class="req opt">
+              <span class="tag">Optional</span>
+              <h4>4. A local AI CRM ("ACRM")</h4>
+              <p>A lightweight CRM that lives with your workspace and holds your leads and deals. Connect it and your dashboard stops being a picture and becomes live: add a lead or close a deal, and every number updates on its own. Its pipeline stages must match the Command Center's, one for one. You can also use any third-party CRM with API access instead: pull contacts and notes, and connect it two ways so it updates your CRM and your Command Center seamlessly.</p>
+              <div class="role">The live data source</div>
+            </div>
+          </div>
+          <p class="note">Without the ACRM you still get a working Command Center you update by talking to it. With it, the whole thing runs itself.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. LAYOUT -->
+    <section id="layout">
+      <div class="panel-shell">
+        <div class="band"><div class="band-l"><span class="num">02</span><h2>How It Is Laid Out</h2></div></div>
+        <div class="panel-body">
+          <div class="sub">Five zones, top to bottom, on a dark executive canvas. This is the skeleton. The next section shows a real one with every box explained.</div>
+          <div class="schema">
+            <div class="schema-inner">
+              <div class="szone">
+                <div class="zn">Zone 1 · full width</div><div class="zt">Header Bar</div>
+                <div class="zd">Logo mark + name left. Stat pills, a touch-counter chip, and a pulsing "Live" badge right.</div>
+              </div>
+              <div class="szone">
+                <div class="zn">Zone 2 · full width · columns 1.6fr / 1fr / 1fr / 1fr</div><div class="zt">Metrics Row</div>
+                <div class="zd">Leftmost is the hero goal number (gold). The other three are supporting stats with delta + progress.</div>
+                <div class="scols c4"><div class="mini g">Hero goal</div><div class="mini">Stat</div><div class="mini">Stat</div><div class="mini">Stat</div></div>
+              </div>
+              <div class="szone">
+                <div class="zn">Zone 3 · 2 : 1 split</div><div class="zt">Leads + Transactions</div>
+                <div class="zd">Wider panel of lead cards on the left, a narrower recent-transactions panel on the right.</div>
+                <div class="scols c21"><div class="mini">Leads</div><div class="mini">Transactions</div></div>
+              </div>
+              <div class="szone">
+                <div class="zn">Zone 4 · full width · 4-column kanban</div><div class="zt">Pipeline Board</div>
+                <div class="zd">New Leads &rsaquo; Follow-Up &rsaquo; Appointment &rsaquo; Signed Client, with a Nurture indicator beneath.</div>
+                <div class="scols c4"><div class="mini">New Leads</div><div class="mini">Follow-Up</div><div class="mini">Appointment</div><div class="mini">Signed</div></div>
+              </div>
+              <div class="szone">
+                <div class="zn">Zone 5 · 1 : 1 split</div><div class="zt">Schedule + Needle Movers</div>
+                <div class="zd">Today's time-blocked schedule on the left, a checkable task list on the right.</div>
+                <div class="scols c2"><div class="mini">Schedule</div><div class="mini">Needle Movers</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ANNOTATED -->
+    <section id="annot">
+      <div class="panel-shell">
+        <div class="band"><div class="band-l"><span class="num">03</span><h2>Every Box, Explained</h2></div><div class="band-r"><span class="badge live"><span class="dot"></span>Live</span></div></div>
+        <div class="panel-body">
+          <div class="sub">A real Command Center with a marker on each zone. The numbers match the legend below.</div>
+          <div class="mockwrap">
+            <div class="mock">
+
+              <div class="mock-header">
+                <span class="callout" style="top:-11px; left:-11px;">1</span>
+                <div class="mock-brand">
+                  <div class="mock-mark"></div>
+                  <div><h3>Your Name · Real Estate</h3><div class="msub">Orange County, CA</div></div>
+                </div>
+                <div class="mock-right">
+                  <div class="mock-stat"><div class="v">$640K</div><div class="l">GCI to date</div></div>
+                  <div class="mock-stat"><div class="v">11/30</div><div class="l">Deals closed</div></div>
+                  <span class="mock-chip">3 touches today</span>
+                  <span class="mock-live"><span class="dot"></span>Live</span>
+                </div>
+              </div>
+
+              <div class="mock-metrics">
+                <span class="callout" style="top:-11px; left:-11px;">1</span>
+                <div class="mhero">
+                  <div class="v">$640K</div><div class="l">GCI to date · Goal $1.3M</div>
+                  <div class="bar"><i style="width:49%"></i></div>
+                  <span class="goal-chip">49% to goal</span>
+                </div>
+                <div class="mmet"><div class="v">11/30</div><div class="d">+2 this month</div><div class="bar"><i style="width:37%"></i></div><div class="l">Deals closed</div></div>
+                <div class="mmet"><div class="v">$1.2M</div><div class="d">Market avg $1.15M</div><div class="bar"><i style="width:100%;background:var(--green)"></i></div><div class="l">Avg sale price</div></div>
+                <div class="mmet"><div class="v" style="color:var(--red)">3</div><div class="d">2 overdue, 1 due today</div><div class="bar"><i style="width:30%;background:var(--red)"></i></div><div class="l">Actions today</div></div>
+              </div>
+
+              <div class="mock-row3">
+                <span class="callout" style="top:-11px; left:-11px;">2</span>
+                <div class="mpanel">
+                  <div class="msm">Active Leads <span class="add">+</span></div>
+                  <div class="mbody">
+                    <div class="lcard">
+                      <div class="top"><span class="name">Jordan Ellis</span><span class="chip c-amber">Follow-Up</span></div>
+                      <span class="src">Referral · Buyer</span>
+                      <div class="row"><span class="l">Next action</span><span class="v">Get email</span></div>
+                    </div>
+                    <div class="lcard">
+                      <div class="top"><span class="name">Rachel Kim</span><span class="chip c-blue">New Lead</span></div>
+                      <span class="src">Zillow · Renter</span>
+                      <div class="row"><span class="l">Next action</span><span class="v">Re-engage</span></div>
+                    </div>
+                    <div class="lcard">
+                      <div class="top"><span class="name">Diane Foster</span><span class="chip c-green">Signed</span></div>
+                      <span class="src">Past client · 1031</span>
+                      <div class="row"><span class="l">Next action</span><span class="v">Confirm timeline</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mpanel">
+                  <div class="msm">Transactions</div>
+                  <div class="mbody">
+                    <div class="txrow"><span class="addr">214 Maple Grove Ln, Irvine · Buyer</span><span class="chip c-purple">Appointment</span></div>
+                    <div class="txrow"><span class="addr">3021 Harbor View Ct, Costa Mesa · Buyer</span><span class="chip c-blue">Showing</span></div>
+                    <div class="txrow"><span class="addr">88 Sunset Ridge Dr, Newport Beach · Buyer</span><span class="chip c-amber">Escrow</span></div>
+                    <div class="txrow"><span class="addr">47 Willowbrook Way, Tustin · Seller</span><span class="chip c-blue">Listed</span></div>
+                    <div class="txrow"><span class="addr">610 Crestline Ave, Anaheim Hills · Seller</span><span class="chip c-green">Closed</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mock-pipe">
+                <span class="callout" style="top:-11px; left:-11px;">3</span>
+                <div class="pipe-flow">
+                  <span class="pipe-step c-green">New Leads</span><span class="pipe-arrow">&rsaquo;</span>
+                  <span class="pipe-step c-amber">Follow-Up</span><span class="pipe-arrow">&rsaquo;</span>
+                  <span class="pipe-step c-purple">Appointment</span><span class="pipe-arrow">&rsaquo;</span>
+                  <span class="pipe-step c-green">Signed Client</span>
+                </div>
+                <div class="kanban">
+                  <div class="kcol"><div class="khead" style="color:var(--green)">New Leads <span class="kcount" style="background:var(--green-bg);color:var(--green)">2</span></div>
+                    <div class="kbody">
+                      <div class="kcard" style="border-left-color:var(--green)"><div class="kname"><span class="ktick"></span>Rachel Kim</div><div class="ktags"><span class="chip c-blue">Buyer</span></div></div>
+                      <div class="kcard" style="border-left-color:var(--amber)"><div class="kname"><span class="ktick"></span>Marcus Bell <span class="chip c-amber">Hot</span></div><div class="ktags"><span class="chip c-purple">Seller</span></div></div>
+                    </div>
+                  </div>
+                  <div class="kcol"><div class="khead" style="color:var(--amber)">Follow-Up <span class="kcount" style="background:var(--amber-bg);color:var(--amber)">2</span></div>
+                    <div class="kbody">
+                      <div class="kcard" style="border-left-color:var(--amber)"><div class="kname"><span class="ktick"></span>Jordan Ellis</div><div class="ktags"><span class="chip c-blue">Buyer</span><span class="chip c-amber">Confirm</span></div></div>
+                      <div class="kcard" style="border-left-color:var(--amber)"><div class="kname"><span class="ktick"></span>Priya Anand</div><div class="ktags"><span class="chip c-purple">Seller</span></div></div>
+                    </div>
+                  </div>
+                  <div class="kcol"><div class="khead" style="color:var(--purple)">Appointment <span class="kcount" style="background:var(--purple-bg);color:var(--purple)">2</span></div>
+                    <div class="kbody">
+                      <div class="kcard" style="border-left-color:var(--purple)"><div class="kname"><span class="ktick done"></span>Carlos Mendez</div><div class="ktags"><span class="chip c-purple">Seller</span></div></div>
+                      <div class="kcard" style="border-left-color:var(--purple)"><div class="kname"><span class="ktick"></span>Tara Whitfield</div><div class="ktags"><span class="chip c-blue">Buyer</span></div></div>
+                    </div>
+                  </div>
+                  <div class="kcol"><div class="khead" style="color:var(--green)">Signed Client <span class="kcount" style="background:var(--green-bg);color:var(--green)">2</span></div>
+                    <div class="kbody">
+                      <div class="kcard" style="border-left-color:var(--green)"><div class="kname"><span class="ktick done"></span>Diane Foster</div><div class="ktags"><span class="chip c-orange">1031</span><span class="chip c-green">Active</span></div></div>
+                      <div class="kcard" style="border-left-color:var(--green)"><div class="kname"><span class="ktick done"></span>Ben Okafor</div><div class="ktags"><span class="chip c-blue">Buyer</span><span class="chip c-green">Active</span></div></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="nurture-bar"><b>Nurture:</b> 2 cold leads holding here until they re-engage. Not lost, just parked.</div>
+              </div>
+
+              <div class="mock-row5">
+                <span class="callout" style="top:-11px; left:-11px;">4</span>
+                <div class="mpanel">
+                  <div class="msm">Today's Schedule</div>
+                  <div class="mbody">
+                    <div class="sched-row"><span class="sched-time">9:00 AM</span>Call Diane Foster: 1031 timeline</div>
+                    <div class="sched-row"><span class="sched-time">1:00 PM</span>Showing: Jordan Ellis, Turtle Rock</div>
+                    <div class="sched-row"><span class="sched-time">4:30 PM</span>Record market-update video</div>
+                  </div>
+                </div>
+                <div class="mpanel" style="position:relative;">
+                  <span class="callout" style="top:-11px; left:-11px;">5</span>
+                  <div class="msm">Needle Movers</div>
+                  <div class="mbody">
+                    <div class="nm-item done"><span class="ktick done"></span>Record 1 market-update video</div>
+                    <div class="nm-item"><span class="ktick"></span>Send Deal of the Week</div>
+                    <div class="nm-item"><span class="ktick"></span>Call 5 past clients</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+          <div class="legend">
+            <div class="leg"><div class="n">1</div><div class="t"><b>Header + Scorecard.</b> Your name, market, and the numbers that matter: a hero goal number with a progress bar, plus supporting stats. "Actions today" turns red when something is overdue.</div></div>
+            <div class="leg"><div class="n">2</div><div class="t"><b>Leads + Transactions.</b> Your active leads on the left with stage, source, and next action. Recent deals on the right. Same data, two views.</div></div>
+            <div class="leg"><div class="n">3</div><div class="t"><b>Pipeline Board.</b> Every lead sits in one stage, colored by state: new leads and signed clients in green, follow-up in amber, appointments in purple. Nurture holds anyone gone cold.</div></div>
+            <div class="leg"><div class="n">4</div><div class="t"><b>Schedule.</b> Today's time-blocked calendar, pulled straight from your calendar so it's never stale.</div></div>
+            <div class="leg"><div class="n">5</div><div class="t"><b>Needle Movers.</b> Your daily and weekly tasks. Check them off, clear the done ones. What you told yourself you'd do.</div></div>
+            <div class="leg"><div class="n" style="background:var(--blue);color:#0d1e33">+</div><div class="t"><b>Add lead / Add deal.</b> One button feeds a new lead or a closed deal into your data, and it shows up in every box above, automatically.</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PIPELINE -->
+    <section id="pipe">
+      <div class="panel-shell">
+        <div class="band"><div class="band-l"><span class="num">04</span><h2>The Pipeline (Keep It Identical Everywhere)</h2></div></div>
+        <div class="panel-body">
+          <div class="sub">Four stages plus a nurture bucket. This is the one rule that matters: your Command Center and your CRM must use the exact same stages, or your numbers will lie.</div>
+          <div class="pipe">
+            <div class="pstep" style="--pstepcolor:var(--green)"><div class="pn">Stage 1</div><div class="pt">New Leads</div><div class="pd">Fresh, unworked. The hot prospects who just came in.</div></div>
+            <div class="pstep" style="--pstepcolor:var(--amber)"><div class="pn">Stage 2</div><div class="pt">Follow-Up</div><div class="pd">You are chasing an appointment. The work that makes the money.</div></div>
+            <div class="pstep" style="--pstepcolor:var(--purple)"><div class="pn">Stage 3</div><div class="pt">Appointment</div><div class="pd">Meeting set. Prep them, show up, don't drop the ball.</div></div>
+            <div class="pstep" style="--pstepcolor:var(--green)"><div class="pn">Stage 4</div><div class="pt">Signed Client</div><div class="pd">Under contract or represented. Keep touching them to close.</div></div>
+          </div>
+          <div class="pnurture"><b>+ Nurture:</b> anyone who goes cold or isn't ready drops here instead of disappearing. They keep getting touched until they re-enter Stage 1.</div>
+          <p>You can rename these to match how you work. What you cannot do is have one set of stages in your dashboard and a different set in your CRM. Same names, same colors, same order, everywhere.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. DATA MAP -->
+    <section id="data">
+      <div class="panel-shell">
+        <div class="band"><div class="band-l"><span class="num">05</span><h2>Where Each Box's Data Comes From</h2></div></div>
+        <div class="panel-body">
+          <div class="sub">This is what makes it live instead of a screenshot. Each box reads from a source. When the source changes, the box changes.</div>
+          <div class="map">
+            <div class="maprow maphdr"><div class="box">Command Center box</div><div class="dir">reads from</div><div class="src">Its data source</div></div>
+            <div class="maprow"><div class="box">Scorecard numbers</div><div class="dir">&larr;</div><div class="src">Your CRM (deals, GCI) + calendar. Close a deal &rarr; the number moves.</div></div>
+            <div class="maprow"><div class="box">Schedule + Needle Movers</div><div class="dir">&harr;</div><div class="src">Your calendar + task store. Check one off here &rarr; it's marked done everywhere.</div></div>
+            <div class="maprow"><div class="box">Pipeline Board</div><div class="dir">&harr;</div><div class="src">CRM lead stages. Two-way: move a card here &rarr; it updates the CRM.</div></div>
+            <div class="maprow"><div class="box">Leads + Transactions</div><div class="dir">&larr;</div><div class="src">The CRM lead list and closed-deal log: the master roster, straight through.</div></div>
+            <div class="maprow"><div class="box">Add lead / Add deal</div><div class="dir">&rarr;</div><div class="src">Writes a new record into the CRM &rarr; flows up into every box above.</div></div>
+          </div>
+          <div class="sot"><b>The one rule:</b> your CRM (or lead list) is the single source of truth. The Command Center is a live view of it, not a second copy. Change the source, the view reflects it going forward, automatically. A daily refresh rebuilds the screen so you never touch it by hand.</div>
+          <p style="margin-top:14px;">Wiring in your own data sources is the real work here. The best data sources are local to your AI: for the long term, that means building an internal AI CRM and an internal transaction manager. These are exactly what we build together inside the 6-week AIMM program.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. BRAND -->
+    <section id="brand">
+      <div class="panel-shell">
+        <div class="band"><div class="band-l"><span class="num">06</span><h2>Brand Colors</h2></div></div>
+        <div class="panel-body">
+          <div class="sub">The dark executive palette. Gold is sacred: it is reserved for key numbers and section header bands only. Change nothing else; the state colors keep your dashboard and CRM in sync.</div>
+
+          <div class="swlabel">Gold accent (sacred: key numbers + section headers only)</div>
+          <div class="sw">
+            <div class="chipsw"><div class="fill" style="background:#c9a96e"></div><div class="meta"><b>Gold</b>#C9A96E</div></div>
+            <div class="chipsw"><div class="fill" style="background:#a88244"></div><div class="meta"><b>Gold (dark)</b>#A88244</div></div>
+          </div>
+
+          <div class="swlabel">Surfaces (dark executive canvas)</div>
+          <div class="sw">
+            <div class="chipsw"><div class="fill" style="background:#09090f"></div><div class="meta"><b>Background</b>#09090F</div></div>
+            <div class="chipsw"><div class="fill" style="background:#13141f"></div><div class="meta"><b>Panel</b>#13141F</div></div>
+            <div class="chipsw"><div class="fill" style="background:#1b1c2c"></div><div class="meta"><b>Panel 2</b>#1B1C2C</div></div>
+            <div class="chipsw"><div class="fill" style="background:#222338"></div><div class="meta"><b>Panel 3</b>#222338</div></div>
+            <div class="chipsw"><div class="fill" style="background:#36375a"></div><div class="meta"><b>Border</b>#36375A</div></div>
+          </div>
+
+          <div class="swlabel">State colors (keep consistent: dashboard AND CRM must match)</div>
+          <div class="sw">
+            <div class="chipsw"><div class="fill" style="background:#22c55e"></div><div class="meta"><b>Green</b> Active / success / money</div></div>
+            <div class="chipsw"><div class="fill" style="background:#60a5fa"></div><div class="meta"><b>Blue</b> Buyers / info / scheduled</div></div>
+            <div class="chipsw"><div class="fill" style="background:#fbbf24"></div><div class="meta"><b>Amber</b> Attention / hot</div></div>
+            <div class="chipsw"><div class="fill" style="background:#f87171"></div><div class="meta"><b>Red</b> Warnings / risk</div></div>
+            <div class="chipsw"><div class="fill" style="background:#a78bfa"></div><div class="meta"><b>Purple</b> Appointments</div></div>
+            <div class="chipsw"><div class="fill" style="background:#fb923c"></div><div class="meta"><b>Orange</b> 1031 / special</div></div>
+            <div class="chipsw"><div class="fill" style="background:#94a3b8"></div><div class="meta"><b>Slate</b> Cold / nurture</div></div>
+          </div>
+
+          <div class="brandnote"><b>Two typography rules, no exceptions:</b> every large data value/number uses Georgia (serif); every label, badge, and body line uses the system sans font. And gold is sacred: it appears only on key metrics, hero numbers, and section header bands, never as a general accent.</div>
+          <p style="font-size:13px;color:var(--muted);margin:0 0 16px;">You're welcome to change any of these colors to match your own brand. What's here is the most complementary palette we've put together for a dark executive dashboard, so we'd recommend not over-customizing; too many changes can start to clash.</p>
+
+          <div class="codewrap">
+            <div class="codebar"><span class="fname">command-center-brand-tokens.css</span><button class="dl" id="dlCss" onclick="downloadFile('tokensSrc','command-center-brand-tokens.css','text/css',this)">Download tokens</button></div>
+            <pre><code id="tokensView"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. PROMPT -->
+    <section id="prompt">
+      <div class="panel-shell">
+        <div class="band"><div class="band-l"><span class="num">07</span><h2>The Do-It-Yourself Prompt</h2></div></div>
+        <div class="panel-body">
+          <div class="sub">Paste this into the Claude desktop app or Cowork. It interviews you first, then builds your Command Center wired to your answers. No code required.</div>
+          <p><b>It will ask you these before it builds anything:</b></p>
+          <ol class="q">
+            <li>Your name and business name</li>
+            <li>Your market (cities / farm areas)</li>
+            <li>GCI to date and your GCI goal for the year</li>
+            <li>Deals closed and your deal goal</li>
+            <li>Your average sale price</li>
+            <li>Your pipeline stage names (or use the standard 4 + Nurture)</li>
+            <li>The 3–5 numbers you most want to see first</li>
+            <li>Whether you have a CRM / lead list to connect</li>
+            <li>Your brand colors (or "pick a clean default")</li>
+            <li>Anything else you check or do every single day</li>
+          </ol>
+          <div class="codewrap">
+            <div class="codebar"><span class="fname">command-center-diy-prompt.md</span><button class="dl" id="dlPrompt" onclick="downloadFile('promptSrc','command-center-diy-prompt.md','text/markdown',this)">Download the prompt</button></div>
+            <pre><code id="promptView"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. DONE -->
+    <section id="done">
+      <div class="panel-shell">
+        <div class="band"><div class="band-l"><span class="num">08</span><h2>You're Done When… + Glossary</h2></div></div>
+        <div class="panel-body">
+          <div class="sub">How to know it's working, the words you'll hear, and the one safety rule.</div>
+          <p><b>Acceptance checklist. Your Command Center is real when:</b></p>
+          <ul class="check">
+            <li>You open one screen and see your top numbers, today's actions, your pipeline, and your tasks.</li>
+            <li>Your pipeline stages are identical in the dashboard and your CRM.</li>
+            <li>Closing a deal or adding a lead updates the numbers without you editing the screen.</li>
+            <li>It rebuilds itself on a schedule (a daily refresh), so you never update it by hand.</li>
+            <li>You can run your day from it alone: who to touch, what to do, where every deal stands.</li>
+          </ul>
+          <div class="safety"><b>One safety rule, no exceptions</b>Never paste passwords into a chat. Connect tools through their official sign-in or a password manager. Keep anything that sends or changes data in draft mode until you trust it.</div>
+          <p style="margin-top:16px;"><b>Plain-English glossary</b></p>
+          <div class="gloss">
+            <div><b>Agent:</b> an AI you train once that then does work for you, like an employee.</div>
+            <div><b>Skill:</b> a saved recipe the agent runs the same way every time.</div>
+            <div><b>CRM / ACRM:</b> where your leads and deals live. ACRM = one that runs locally with your workspace.</div>
+            <div><b>Cowork:</b> Claude's workspace where your agent keeps files and runs on a schedule.</div>
+            <div><b>Pipeline:</b> the stages a lead moves through, from new to closed.</div>
+            <div><b>Source of truth:</b> the one place data really lives. Everything else is a view of it.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <b>Command Center Build Kit.</b> One screen to run a real estate business end to end.<br>
+    Questions or want it built for you? Email <a href="mailto:dreamteam@systemology.agency" target="_blank" rel="noopener">dreamteam@systemology.agency</a>.
+  </footer>
+
+</div>
+
+  <!-- embedded downloadable sources -->
+  <script type="text/plain" id="promptSrc"># The Command Center: Do-It-Yourself Master Prompt
+
+&gt; Paste everything below the line into a new Claude conversation (Claude desktop app or Cowork). It will interview you, then build your Command Center. Answer its questions in plain language. You do not need to know any code.
+
+---
+
+You are my Command Center Builder. Your job is to build me a single-page real estate "Command Center" dashboard I can open in my browser and run my entire business from, and to wire it to my data so it stays current.
+
+Work in three phases. Do not skip the interview. Do not write any HTML until the interview is done.
+
+## PHASE 1: Interview Me (ask these one at a time, wait for my answer, keep it conversational)
+
+1. What is your name and your business name?
+2. What market do you work? (cities, neighborhoods, or farm areas)
+3. What is your GCI to date this year, and your GCI goal for the year?
+4. How many deals have you closed this year, and what is your deal goal?
+5. What is the average sale price in your market?
+6. What are your pipeline stages? (If you are not sure, I will use the standard: New Leads → Follow-Up → Appointment Set → Signed Client, plus a Nurture bucket for people who go cold.)
+7. Which 3 to 5 numbers do you most want to see the second you open this? (examples: GCI vs goal, deals vs goal, people to follow up today, average price, listings live)
+8. Do you have a CRM or a list of your leads and clients I can pull from? (yes or no. If yes, which one, or paste/point me to the list)
+9. What are your brand colors, if you know them? (or say "pick a clean default for me")
+10. Anything else you check or do every single day that should live on this screen?
+
+If I give a vague answer, ask one clarifying question, then move on. Do not stall.
+
+## PHASE 2: Build the Command Center
+
+Once the interview is done, build a single self-contained HTML file with these zones, top to bottom. Use my real answers, not placeholders.
+
+1. **Header bar**: my name / business name left, key stat pills right, plus a pulsing "Live" indicator once it's wired to data.
+2. **Metrics row**: my top 3 to 5 numbers as tiles. Make the leftmost tile a hero goal number (my single most important metric) with a progress bar underneath. The remaining tiles are supporting stats, each with a one-line delta ("+2 this month") and a thin progress bar if it has a goal.
+3. **Leads + Transactions**: a wider panel of my active lead cards (name, stage, source, next action) on the left, a narrower recent-transactions panel on the right.
+4. **Pipeline board**: a flow bar showing my stages left to right, then a column per stage with a card for each lead. Every card can move a stage forward and has a touch checkbox. Add a Nurture indicator below the board for anyone who's gone cold.
+5. **Schedule + Needle Movers**: today's time-blocked schedule on the left, my daily/weekly needle-mover tasks with checkboxes and a "clear done" control on the right.
+
+Design rules for building this as a **dark executive dashboard**, not a light page:
+- Dark canvas (near-black) with panels that float on it, each with a subtle border and shadow.
+- Every section gets a **gold header band** (`#c9a96e`) with dark text for the section title. Gold is sacred: use it ONLY for key numbers, hero stats, and section header bands. Never use it as a general accent color elsewhere.
+- **Typography rule, no exceptions:** every large number/value uses Georgia (serif). Every label, badge, and body line uses the system sans font (-apple-system, Segoe UI, system-ui).
+- Use a state-color system so color always means the same thing: green = active/success/money, amber = hot/attention, purple = appointments, slate = nurture/cold, blue = buyer/info/scheduled.
+- Progress bars under anything with a goal (thin, on a dark track).
+- Editable fields get a dashed underline that brightens (turns gold) on hover/focus, so I always know what I can click and change.
+- High contrast, big readable numbers, no clutter. Use my brand colors if I gave them for anything outside the gold/state system, otherwise this clean dark-executive default.
+
+## PHASE 3: Wire It to My Data and Keep It Current
+
+After you build it, explain to me in plain language:
+
+- Where each box's data comes from (my CRM / lead list / calendar) so it is not just a static picture.
+- How to connect my CRM so that when I add a lead or close a deal, the number updates here automatically, not by hand.
+- The one rule that makes this work: my CRM (or lead list) is the single source of truth. This screen is a live view of it. When the source changes, this reflects it.
+- Set up a simple refresh so the dashboard rebuilds itself on a schedule (for example every morning), so I never update it manually.
+- If I am working in Cowork, stand the Command Center up as a live artifact there instead of a static HTML file I have to reopen. A live artifact updates in place on its own refresh cycle, so I always land on the current numbers instead of a stale snapshot.
+
+Then ask me: "Want me to turn this into your always-on Command Center — a live artifact with a daily refresh — starting now?"
+
+## Guardrails
+
+- Never ask me to paste passwords into this chat. Connect tools through their official sign-in or a password manager.
+- Start anything that sends or changes data in draft or preview mode until I say I trust it.
+- If you are missing a number, ask me. Do not invent it.
+</script>
+
+  <script type="text/plain" id="tokensSrc">/* COMMAND CENTER - BRAND COLOR TOKENS
+   Dark executive dashboard system. Drop into your dashboard's <style>
+   and use e.g. color: var(--gold). Gold is SACRED — reserve it for key
+   numbers, hero stats, and section header bands only, never a general
+   accent. Georgia (serif) is for every large number; the system sans
+   font is for every label, badge, and body line. Pipeline stage colors
+   must match your CRM exactly, one for one. */
+:root {
+  /* 1. GOLD (sacred — key numbers + section header bands ONLY) */
+  --gold:        #c9a96e;
+  --gold2:       #a88244;
+  --gold-bg:     rgba(201,169,110,0.1);
+  --gold-border: rgba(201,169,110,0.2);
+  --gold-ink:    #0d0e14;   /* dark text ON gold header bands */
+
+  /* 2. SURFACES (dark executive canvas) */
+  --bg:     #09090f;  --panel:  #13141f;  --panel2: #1b1c2c;
+  --panel3: #222338;  --border: #36375a; --text:   #f2f2fc;
+  --muted:  #abacc8;  --light:  #6e6f92;
+
+  /* 3. STATE COLORS (dashboard AND CRM must match, stage for stage) */
+  --green:  #22c55e;  --green-bg:  rgba(34,197,94,0.1);    /* active / success / money */
+  --blue:   #60a5fa;  --blue-bg:   rgba(96,165,250,0.1);   /* buyers / info / scheduled */
+  --amber:  #fbbf24;  --amber-bg:  rgba(251,191,36,0.1);   /* attention / hot */
+  --red:    #f87171;  --red-bg:    rgba(248,113,113,0.1);  /* warnings / risk */
+  --purple: #a78bfa;  --purple-bg: rgba(167,139,250,0.12); /* appointments */
+  --orange: #fb923c;  --orange-bg: rgba(251,146,60,0.12);  /* 1031 / special */
+  --slate:  #94a3b8;  --slate-bg:  rgba(148,163,184,0.12); /* cold / nurture */
+}</script>
+
+<script>
+  // render embedded sources into the code views (decode entities)
+  function decode(s){ var t=document.createElement('textarea'); t.innerHTML=s; return t.value; }
+  document.getElementById('promptView').textContent = decode(document.getElementById('promptSrc').textContent);
+  document.getElementById('tokensView').textContent = document.getElementById('tokensSrc').textContent;
+
+  function downloadFile(srcId, filename, mime, btn){
+    var text = (srcId==='promptSrc') ? decode(document.getElementById(srcId).textContent) : document.getElementById(srcId).textContent;
+    var blob = new Blob([text], {type:mime});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href=url; a.download=filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+    if(btn){ var o=btn.textContent; btn.textContent='Downloaded ✓'; btn.classList.add('done'); setTimeout(function(){ btn.textContent=o; btn.classList.remove('done'); }, 1800); }
+  }
+</script>
+</body>
+</html>
